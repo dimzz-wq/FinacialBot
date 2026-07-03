@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            alert("JS Error: " + message + " on line " + lineno + " in " + source);
+            return false;
+        };
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceBot - Personal Finance & WhatsApp Sync</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    
+    
+    
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="body-class">
+
+    <!-- AUTH CONTAINER (Hidden when logged in) -->
+    <div id="auth-container" class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo-box">
+                    <i data-lucide="message-square" class="icon-lg"></i>
+                </div>
+                <h1 class="text-title">Finance<span class="text-emerald">Bot</span></h1>
+                <p class="text-subtitle">Sistem Manajemen Keuangan Pribadi Berbasis WhatsApp & Website</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-4">
+                <div>
+                  <label class="form-label">Email Anda</label>
+                  <input type="email" id="login-email" required class="form-input" placeholder="nama@email.com" value="rian@example.com">
+                </div>
+                <div>
+                  <label class="form-label">Password</label>
+                  <input type="password" id="login-password" required class="form-input" placeholder="••••••••" value="password123">
+                </div>
+                <button type="submit" class="btn-primary">
+                  Masuk ke Dashboard
+                </button>
+                <div class="divider-container">
+                  <div class="divider-line"></div>
+                  <span class="divider-text">Atau</span>
+                  <div class="divider-line"></div>
+                </div>
+                <button type="button" onclick="quickLogin()" class="btn-secondary">
+                  <i data-lucide="user" class="icon-sm"></i> Gunakan Akun Demo (Quick Login)
+                </button>
+                <p class="auth-footer-text">
+                  Belum punya akun? <button type="button" onclick="toggleAuthMode('register')" class="link-primary">Daftar Baru</button>
+                </p>
+            </form>
+
+            <!-- Register Form (Hidden initially) -->
+            <form id="register-form" class="space-y-4 hidden">
+                <div>
+                  <label class="form-label">Nama Lengkap</label>
+                  <input type="text" id="reg-name" required class="form-input" placeholder="Muhammad Rian">
+                </div>
+                <div>
+                  <label class="form-label">Email</label>
+                  <input type="email" id="reg-email" required class="form-input" placeholder="rian@example.com">
+                </div>
+                <div>
+                  <label class="form-label">Password Baru</label>
+                  <input type="password" id="reg-password" required class="form-input" placeholder="Minimal 6 karakter">
+                </div>
+                <div>
+                  <label class="form-label">Konfirmasi Password</label>
+                  <input type="password" id="reg-confirm" required class="form-input" placeholder="Ulangi password">
+                </div>
+                <button type="submit" class="btn-primary">
+                  Buat Akun Sekarang
+                </button>
+                <p class="text-center-muted mt-4">
+                  Sudah punya akun? <button type="button" onclick="toggleAuthMode('login')" class="link-primary">Log in</button>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN WORKSPACE CONTAINER -->
+    <div id="main-app-container" class="app-container">
+        
+        <!-- Mobile Header Nav -->
+        <div class="mobile-header">
+            <div class="flex-center-gap">
+                <div class="logo-sm">
+                    <i data-lucide="message-square" class="icon-sm text-white"></i>
+                </div>
+                <span class="text-lg-bold">Finance<span class="text-emerald">Bot</span></span>
+            </div>
+            <button onclick="toggleMobileSidebar()" class="btn-icon">
+                <i data-lucide="menu" class="icon-md"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-padding">
+                <!-- Logo -->
+                <div class="sidebar-logo-container">
+                    <div class="logo-md">
+                        <i data-lucide="message-square" class="icon-md text-white"></i>
+                    </div>
+                    <span class="text-xl-bold text-white">Finance<span class="text-emerald">Bot</span></span>
+                </div>
+
+                <!-- User Profile Card -->
+                <div class="profile-card">
+                    <div id="user-avatar" class="avatar">
+                        M
+                    </div>
+                    <div class="overflow-hidden">
+                        <h4 id="user-display-name" class="profile-name">Muhammad Rian</h4>
+                        <p id="user-display-email" class="profile-email">rian@example.com</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="nav-list">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn nav-btn-active">
+                        <i data-lucide="wallet" class="icon-md"></i>
+                        Dashboard
+                    </button>
+                    <button onclick="switchTab('transactions')" id="nav-transactions" class="nav-btn">
+                        <i data-lucide="sliders-horizontal" class="icon-md"></i>
+                        Transaksi
+                    </button>
+                    <button onclick="switchTab('categories')" id="nav-categories" class="nav-btn">
+                        <i data-lucide="tags" class="icon-md"></i>
+                        Kategori
+                    </button>
+                    <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-btn-between">
+                        <span class="flex-center-gap">
+                            <i data-lucide="phone" class="icon-md"></i>
+                            WhatsApp Bot
+                        </span>
+                        <span class="badge-success">Sim</span>
+                    </button>
+                    <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn">
+                        <i data-lucide="file-text" class="icon-md"></i>
+                        Laporan & Export
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Logout area -->
+            <div class="sidebar-footer">
+                <button onclick="performLogout()" class="btn-logout">
+                    <i data-lucide="log-out" class="icon-md"></i>
+                    Keluar Akun
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Panel Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <span class="page-subtitle">FinanceBot 1.0</span>
+                    <h1 id="page-title" class="page-title">Ringkasan Finansial</h1>
+                </div>
+
+                <div class="header-actions">
+                    <button onclick="openTransactionModal()" class="btn-primary-sm">
+                        <i data-lucide="plus-circle" class="icon-md"></i>
+                        Tambah Transaksi
+                    </button>
+                    <button onclick="openSaldoModal()" class="btn-secondary-sm">
+                        <i data-lucide="wallet" class="icon-md"></i>
+                        Tambah Saldo
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB CONTENT: 1. DASHBOARD -->
+            <div id="tab-dashboard" class="tab-content space-y-8">
+                <!-- Highlight Cards -->
+                <div class="grid-3-cols">
+                    <!-- Balance Card -->
+                    <div class="card-dark">
+                        <div class="card-bg-icon">
+                            <i data-lucide="wallet" class="icon-xl"></i>
+                        </div>
+                        <div class="flex-between">
+                            <span class="card-label">Saldo Real-Time (Wallet)</span>
+                            <span class="badge-active">
+                                <span class="dot-white"></span> AKTIF (WA SYNC)
+                            </span>
+                        </div>
+                        <h2 id="card-wallet-balance" class="card-value-lg">Rp0</h2>
+                        <p class="card-desc">Semua transaksi dari WhatsApp langsung mengubah saldo ini.</p>
+                    </div>
+
+                    <!-- Total Income Card -->
+                    <div class="card-info">
+                        <div class="icon-box-success">
+                            <i data-lucide="trending-up" class="icon-md"></i>
+                        </div>
+                        <div>
+                            <span class="card-info-label">Total Pemasukan</span>
+                            <h3 id="card-total-income" class="card-info-value">Rp0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Total Expense Card -->
+                    <div class="card-info">
+                        <div class="icon-box-danger">
+                            <i data-lucide="trending-down" class="icon-md"></i>
+                        </div>
+                        <div>
+                            <span class="card-info-label">Total Pengeluaran</span>
+                            <h3 id="card-total-expense" class="card-info-value">Rp0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphs and WA Integration Quick Promo -->
+                <div class="grid-12-cols">
+                    <!-- Left Column: Visual Analytics Chart -->
+                    <div class="col-7 card-white">
+                        <div>
+                            <h3 class="text-lg-title">Analisis Kategori Finansial</h3>
+                            <p class="text-xs-muted">Proporsi dan pengeluaran per kategori yang dicatat oleh sistem.</p>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: WA Simulator Promos & Inline Test Commands -->
+                    <div class="col-5 card-promo">
+                        <div>
+                            <div class="flex-center-gap-mb">
+                                <span class="badge-promo">WhatsApp Integration</span>
+                                <span class="text-promo">Integrasi Sempurna</span>
+                            </div>
+                            <h3 class="promo-title">Coba Kirim Pesan untuk Mencatat Transaksi Anda!</h3>
+                            <p class="promo-desc">Anda tidak perlu membuka aplikasi web ini untuk mencatat. Cukup ketik format alami ke WhatsApp Bot.</p>
+                            
+                            <div class="promo-box">
+                                <p class="promo-box-title">
+                                    <i data-lucide="info" class="icon-sm"></i> Contoh Pola Pesan:
+                                </p>
+                                <div class="grid-2-cols-gap2">
+                                    <button onclick="simulateWaMessage('Makan bakso 25000')" class="btn-cmd">
+                                        Makan bakso 25000
+                                    </button>
+                                    <button onclick="simulateWaMessage('Gaji 5000000')" class="btn-cmd">
+                                        Gaji 5000000
+                                    </button>
+                                    <button onclick="simulateWaMessage('Beli kopi 18000')" class="btn-cmd">
+                                        Beli kopi 18000
+                                    </button>
+                                    <button onclick="simulateWaMessage('Tambah saldo 1000000')" class="btn-cmd">
+                                        Tambah saldo 1M
+                                    </button>
+                                </div>
+                                <span class="text-italic-sm">Klik tombol di atas untuk menyimulasikan pesan!</span>
+                            </div>
+                        </div>
+
+                        <div class="promo-footer">
+                            <button onclick="switchTab('whatsapp')" class="btn-promo-action">
+                                <i data-lucide="message-square" class="icon-sm"></i> Buka Simulator WhatsApp Bot
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activities list table -->
+                <div class="card-white">
+                    <div class="flex-between-mb6">
+                        <div>
+                            <h3 class="text-lg-title">Transaksi Terakhir</h3>
+                            <p class="text-xs-muted">Aktivitas pencatatan terbaru pada akun Anda.</p>
+                        </div>
+                        <button onclick="switchTab('transactions')" class="link-icon">
+                            Lihat Semua <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <div id="recent-transactions-list" class="list-divided">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: 2. TRANSACTIONS -->
+            <div id="tab-transactions" class="tab-content hidden space-y-6">
+                <!-- Filter widgets row -->
+                <div class="card-white space-y-4">
+                    <div class="header-filter">
+                        <h3 class="title-sm">Filter & Pencarian Transaksi</h3>
+                        <button id="btn-reset-filters" onclick="resetFilters()" class="btn-reset">
+                            Reset Filter
+                        </button>
+                    </div>
+                    
+                    <div class="grid-filter">
+                        <!-- Search Box -->
+                        <div class="relative">
+                            <span class="input-icon">
+                                <i data-lucide="search" class="icon-sm"></i>
+                            </span>
+                            <input type="text" id="tx-search-input" oninput="applyFilters()" placeholder="Cari transaksi..." class="input-search">
+                        </div>
+
+                        <!-- Type selector -->
+                        <select id="tx-filter-type" onchange="applyFilters()" class="input-select">
+                            <option value="all">Semua Jenis</option>
+                            <option value="income">Pemasukan (+)</option>
+                            <option value="expense">Pengeluaran (-)</option>
+                        </select>
+
+                        <!-- Category selector -->
+                        <select id="tx-filter-cat" onchange="applyFilters()" class="input-select">
+                            <option value="all">Semua Kategori</option>
+                        </select>
+
+                        <!-- Date selection range -->
+                        <div class="flex-gap-2">
+                            <input type="date" id="tx-filter-date-start" onchange="applyFilters()" class="input-date">
+                            <input type="date" id="tx-filter-date-end" onchange="applyFilters()" class="input-date">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transactions table list card -->
+                <div class="card-table">
+                    <div class="overflow-x-auto">
+                        <table class="table-main">
+                            <thead>
+                                <tr class="table-header-row">
+                                    <th class="px-6 py-4">Tanggal</th>
+                                    <th class="px-6 py-4">Keterangan / Kategori</th>
+                                    <th class="px-6 py-4">Jenis</th>
+                                    <th class="px-6 py-4 text-right">Nominal</th>
+                                    <th class="px-6 py-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-table-body" class="table-body">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="transactions-table-footer" class="table-footer">
+                        <!-- Footer statistics populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: 3. CATEGORIES -->
+            <div id="tab-categories" class="tab-content hidden space-y-6">
+                <div class="flex-between">
+                    <div>
+                        <h3 class="text-lg-title">Semua Kategori</h3>
+                        <p class="text-xs-muted">Kelola kategori pengeluaran dan pemasukan untuk sistem Anda.</p>
+                    </div>
+                    <button onclick="openCategoryModal()" class="btn-primary-sm">
+                        <i data-lucide="folder-plus" class="icon-sm"></i> Tambah Kategori Baru
+                    </button>
+                </div>
+
+                <div id="categories-grid" class="grid-3-cols">
+                    <!-- Cards populated by JS -->
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: 4. WHATSAPP BOT SIMULATOR -->
+            <div id="tab-whatsapp" class="wa-tab-content">
+                <!-- Phone mockup framework chat -->
+                <div class="phone-mockup">
+                    <!-- Notch speaker mockup -->
+                    <div class="wa-notch-container">
+                        <div class="wa-notch">
+                            <div class="wa-notch-camera"></div>
+                            <div class="wa-notch-speaker"></div>
+                        </div>
+                    </div>
+
+                    <!-- Screen Viewport inside Phone -->
+                    <div class="wa-chat-container">
+                        <!-- WhatsApp Chat Header -->
+                        <div class="wa-header">
+                            <div class="flex-center-gap">
+                                <div class="wa-avatar">
+                                    FB
+                                </div>
+                                <div>
+                                    <h4 class="wa-title">
+                                        FinanceBot <span class="wa-online-dot"></span>
+                                    </h4>
+                                    <p class="wa-subtitle">online & real-time</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages Board Scroll -->
+                        <div id="whatsapp-chat-history" class="wa-chat-history">
+                            <!-- Populated dynamically via state -->
+                        </div>
+
+                        <!-- WhatsApp Message Form Bar -->
+                        <div class="wa-footer">
+                            <input type="text" id="wa-message-input" placeholder="Ketik pesan disini..." class="wa-chat-input">
+                            <button onclick="sendWaMessage()" class="btn-wa-send">
+                                <i data-lucide="send" class="icon-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side Helper Content & Audit logs databases -->
+                <div class="wa-info-panel">
+                    <div class="card-white space-y-4">
+                        <div>
+                            <h3 class="text-lg-title">Panduan Parser Pesan</h3>
+                            <p class="text-xs-muted">Bagaimana WhatsApp Bot merespon teks Anda:</p>
+                        </div>
+
+                        <div class="space-y-3 text-xs">
+                            <div class="p-3 bg-indigo-50 border border-indigo-100/60 rounded-2xl">
+                                <span class="font-extrabold text-indigo-800 block">💸 Pencatatan Pengeluaran</span>
+                                <p class="text-slate-600 mt-0.5">Ketik [Keterangan] lalu spasi [Angka].</p>
+                                <span class="text-[10px] text-slate-500 font-semibold block mt-1">Contoh: "Beli kopi 18000"</span>
+                            </div>
+
+                            <div class="p-3 bg-emerald-50 border border-emerald-100/60 rounded-2xl">
+                                <span class="font-extrabold text-emerald-800 block">💰 Pencatatan Pemasukan</span>
+                                <p class="text-slate-600 mt-0.5">Sertakan kata "gaji" atau "pemasukan" diikuti nominal.</p>
+                                <span class="text-[10px] text-slate-500 font-semibold block mt-1">Contoh: "Gaji 5000000"</span>
+                            </div>
+
+                            <div class="p-3 bg-amber-50 border border-amber-100/60 rounded-2xl">
+                                <span class="font-extrabold text-amber-800 block">💳 Tambah Saldo</span>
+                                <p class="text-slate-600 mt-0.5">Gunakan format "tambah saldo [Angka]".</p>
+                                <span class="text-[10px] text-slate-500 font-semibold block mt-1">Contoh: "Tambah saldo 1000000"</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Database Real logs screen -->
+                    <div class="report-card flex-grow">
+                        <h4 class="report-subtitle">Log Sistem WhatsApp (Real-Time)</h4>
+                        <div id="wa-system-logs" class="logs-container">
+                            <!-- Logs generated here dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: 5. REPORTS -->
+            <div id="tab-reports" class="tab-content hidden space-y-8">
+                <div class="grid-2-cols">
+                    <!-- Net financial overview summaries -->
+                    <div class="report-card">
+                        <h3 class="report-title-mb4">Ringkasan Keuangan Periode Ini</h3>
+                        <div class="space-y-4">
+                            <div class="flex-between text-sm">
+                                <span class="text-slate">Pemasukan Pokok</span>
+                                <span id="report-income-text" class="text-success-bold">Rp0</span>
+                            </div>
+                            <div class="flex-between text-sm">
+                                <span class="text-slate">Pengeluaran Pokok</span>
+                                <span id="report-expense-text" class="text-danger-bold">Rp0</span>
+                            </div>
+                            <div class="report-total">
+                                <span>Net Finansial</span>
+                                <span id="report-net-text">Rp0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Simulated exports generator framework -->
+                    <div class="report-card">
+                        <div>
+                            <h3 class="report-title">Unduh Laporan Format Resmi</h3>
+                            <p class="text-xs-muted">Ekspor seluruh aktivitas keuangan untuk akuntansi atau evaluasi pribadi.</p>
+                        </div>
+
+                        <!-- Export progress container bar -->
+                        <div id="export-progress-container" class="export-progress-container">
+                            <div class="export-progress-text">
+                                <span>Mempersiapkan File...</span>
+                                <span id="export-progress-label">0%</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div id="export-progress-bar" class="progress-bar-fill"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid-2-cols mt-4">
+                            <button onclick="triggerExport('pdf')" class="btn-primary-lg">
+                                <i data-lucide="file-text" class="icon-sm"></i> Export PDF
+                            </button>
+                            <button onclick="triggerExport('excel')" class="btn-success-lg">
+                                <i data-lucide="file-spreadsheet" class="icon-sm"></i> Export Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comprehensive historic logger for periods -->
+                <div class="card-white">
+                    <h3 class="report-title-mb4">Log Transaksi Periode</h3>
+                    <div id="reports-transaction-logs" class="list-divided">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- CUSTOM NOTIFICATION TOAST BAR -->
+    <div id="toast-notif" class="toast-overlay">
+        <div id="toast-icon-bg" class="toast-icon-bg">
+            <i id="toast-icon" data-lucide="check-circle" class="icon-md"></i>
+        </div>
+        <div>
+            <p id="toast-msg" class="toast-text">Pemberitahuan berhasil ditampilkan.</p>
+        </div>
+    </div>
+
+    <!-- MODAL 1: TRANSACTION CRUD -->
+    <div id="modal-transaction" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h4 id="tx-modal-title" class="modal-title">Tambah Transaksi</h4>
+                <button onclick="closeTransactionModal()" class="modal-close">
+                    <i data-lucide="x" class="icon-md"></i>
+                </button>
+            </div>
+
+            <form id="tx-form" onsubmit="saveTransaction(event)" class="modal-body">
+                <div class="grid-2-cols-gap4">
+                    <div>
+                        <label class="form-label">Jenis Transaksi</label>
+                        <select id="tx-form-type" class="form-select">
+                            <option value="expense">Pengeluaran (-)</option>
+                            <option value="income">Pemasukan (+)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Kategori</label>
+                        <select id="tx-form-cat" class="form-select">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label">Nominal (Rupiah)</label>
+                    <input type="number" id="tx-form-amount" required placeholder="Contoh: 50000" class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Keterangan / Deskripsi</label>
+                    <input type="text" id="tx-form-desc" required placeholder="Makan bakso bakar" class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Tanggal Transaksi</label>
+                    <input type="date" id="tx-form-date" required class="form-input">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" onclick="closeTransactionModal()" class="btn-cancel">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn-submit">
+                        Simpan Transaksi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CATEGORY CRUD -->
+    <div id="modal-category" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h4 id="cat-modal-title" class="modal-title">Tambah Kategori</h4>
+                <button onclick="closeCategoryModal()" class="modal-close">
+                    <i data-lucide="x" class="icon-md"></i>
+                </button>
+            </div>
+
+            <form id="cat-form" onsubmit="saveCategory(event)" class="modal-body">
+                <div>
+                    <label class="form-label">Nama Kategori</label>
+                    <input type="text" id="cat-form-name" required placeholder="e.g. Kesehatan" class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Tipe Aliran Dana</label>
+                    <select id="cat-form-type" class="form-select">
+                        <option value="expense">Pengeluaran (-)</option>
+                        <option value="income">Pemasukan (+)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label">Warna Aksen</label>
+                    <div class="flex-center-gap">
+                        <input type="color" id="cat-form-color" value="#3B82F6" class="color-picker">
+                        <span id="cat-form-color-hex" class="text-xs text-slate-500 font-mono">#3B82F6</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" onclick="closeCategoryModal()" class="btn-cancel">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn-submit">
+                        Simpan Kategori
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: ADD SALDO -->
+    <div id="modal-saldo" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h4 class="modal-title">Tambah Saldo Akun</h4>
+                <button onclick="closeSaldoModal()" class="modal-close">
+                    <i data-lucide="x" class="icon-md"></i>
+                </button>
+            </div>
+
+            <form id="saldo-form" onsubmit="saveSaldo(event)" class="modal-body">
+                <div>
+                    <label class="form-label">Nominal Tambahan (Rupiah)</label>
+                    <input type="number" id="saldo-form-amount" required placeholder="e.g. 1000000" class="form-input">
+                </div>
+
+                <div>
+                    <label class="form-label">Deskripsi Tambahan</label>
+                    <input type="text" id="saldo-form-desc" placeholder="Gaji Freelance" class="form-input">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" onclick="closeSaldoModal()" class="btn-cancel">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn-primary-md">
+                        Konfirmasi Tambah Saldo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Main Logic Script -->
+    <script src="script.js"></script>
+
+</body>
+</html>
